@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a12"><title>Gully Masti 3D — IM Gaming</title>
+<style>
+:root{color-scheme:dark;--lime:#d5ff62;--panel:#101725}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91b9c3;color:#fff;font:14px system-ui,Segoe UI,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.top{position:fixed;z-index:3;top:0;left:0;right:0;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;background:linear-gradient(#07101dcc,transparent)}
+.brand{font-weight:950;letter-spacing:-1px;font-size:18px;text-shadow:0 2px 8px #000}.brand span{color:var(--lime)}.top a{pointer-events:auto;color:var(--lime);text-decoration:none}
+.hud{position:fixed;z-index:3;top:66px;left:20px;display:flex;gap:8px;flex-wrap:wrap}.pill,.mission{background:#08101bd9;border:1px solid #ffffff35;border-radius:9px;padding:9px 12px;backdrop-filter:blur(9px);font:11px monospace;color:#c6cfdb}.pill b{color:var(--lime);margin-left:7px}
+.mission{position:fixed;z-index:3;right:20px;top:66px;max-width:290px;line-height:1.5}.mission strong{display:block;color:var(--lime);font-size:10px;letter-spacing:.15em;margin-bottom:4px}
+.help{position:fixed;z-index:3;left:20px;bottom:18px;background:#08101bd9;border:1px solid #ffffff30;border-radius:9px;padding:10px 13px;color:#c6cfdb;font-size:11px;backdrop-filter:blur(9px)}.help b{color:white}
+#start{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#08111ddd,#0b1722bb)}.intro{max-width:540px;margin:20px;padding:30px;border:1px solid #ffffff2a;border-radius:18px;background:#0c1424ed;box-shadow:0 25px 90px #0008}.eyebrow{font:10px monospace;letter-spacing:.18em;color:var(--lime)}h1{font-size:clamp(38px,8vw,66px);letter-spacing:-.07em;line-height:.9;margin:12px 0}.intro p{color:#bac4d4;line-height:1.6}.intro button{background:var(--lime);color:#10150b;border:0;border-radius:9px;padding:13px 20px;font-weight:900;cursor:pointer}.intro small{display:block;color:#8d9aab;margin-top:14px}
+#mobile{display:none;position:fixed;z-index:4;bottom:18px;right:16px;gap:8px}#mobile button{width:54px;height:48px;border:1px solid #ffffff55;border-radius:10px;background:#101827dd;color:#fff;font-weight:800;touch-action:none}
+@media(max-width:700px){.top{padding:12px}.hud{left:10px;top:58px;gap:5px}.pill{padding:7px 8px;font-size:9px}.mission{right:10px;top:auto;bottom:94px;max-width:190px;font-size:10px}.help{left:10px;bottom:12px;font-size:9px;max-width:52%}#mobile{display:flex;flex-wrap:wrap;width:118px}#mobile button{width:35px;height:36px}.intro{padding:22px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="game"></div>
+<div class="top"><div class="brand">IM<span>GAMING</span> · GULLY MASTI 3D</div><a href="index.html">← ARCADE</a></div>
+<div class="hud"><div class="pill">CASH <b id="cash">₹500</b></div><div class="pill">MODE <b id="mode">ON FOOT</b></div><div class="pill">CITY <b>NAWABGANJ</b></div></div>
+<div class="mission"><strong id="missionTitle">CITY LIFE</strong><span id="missionText">Explore the streets. Find the glowing mission marker.</span></div>
+<div class="help"><b>WASD / ARROWS</b> move · <b>SHIFT</b> run · <b>E</b> interact / enter car · <b>MOUSE</b> look</div>
+<div id="mobile"><button data-k="w">▲</button><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button><button data-k="shift">RUN</button><button id="action">E</button></div>
+<div id="start"><div class="intro"><div class="eyebrow">IM GAMING ORIGINAL · 3D CITY PROTOTYPE</div><h1>GULLY<br>MASTI.</h1><p>A third-person 3D city sandbox inspired by Lucknow. Walk the streets of Nawabganj, explore the market, take a delivery job and drive around town.</p><button id="play">ENTER NAWABGANJ</button><small>WebGL 3D · Best on desktop · Integrated graphics friendly prototype</small></div></div>
+<script type="module">
+import * as THREE from 'three';
+const mount=document.querySelector('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x91b9c3);scene.fog=new THREE.Fog(0x91b9c3,65,210);
+const camera=new THREE.PerspectiveCamera( sixty(),innerWidth/innerHeight,.1,400);
+function sixty(){return 62}
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9edff,0x53604a,2.0));const sun=new THREE.DirectionalLight(0xffe2b4,2.4);sun.position.set(-45,75,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
+const mat=(color,rough=.88)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+const grass=mat(0x657b53),asphalt=mat(0x343b43),sidewalk=mat(0xb8aa91),cream=mat(0xd8c5a3),pink=mat(0xb97d69),yellow=mat(0xd3ad62),white=mat(0xe7e0cf),glass=mat(0x527783,.45),dark=mat(0x252b32),lime=mat(0xd5ff62,.55);
+function box(w,h,d,m,x,y,z,sh=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;scene.add(o);return o}
+box(260,.2,220,grass,0,-.16,0,false);
+box(260,.16,15,asphalt,0,-.03,0,false);box(15,.16,220,asphalt,0,-.02,0,false);box(260,.14,12,asphalt,0,-.02,-48,false);box(12,.14,220,asphalt,48,-.02,0,false);
+for(let x=-124;x<125;x+=12){box(4,.08,.16,mat(0xe2d5a6),x,.07,0,false);box(4,.08,.16,mat(0xe2d5a6),x,.07,-48,false)}
+for(let z=-104;z<110;z+=12){box(.16,.08,4,mat(0xe2d5a6),0,.07,z,false);box(.16,.08,4,mat(0xe2d5a6),48,.07,z,false)}
+// Sidewalks and dense neighbourhood blocks
+for(const z of [-9,9,-57,-39])box(260,.35,3,sidewalk,0,.1,z,false);
+for(const x of [-9,9,39,57])box(3,.35,220,sidewalk,x,.1,0,false);
+const buildings=[];
+function building(x,z,w,d,h,color,shop=false){const base=box(w,h,d,mat(color),x,h/2,z);buildings.push({x,z,w,d});box(w+0.5,.35,d+.5,mat(0x6c5140),x,h+.16,z);box(w*.35,h*.08,.16,mat(0x6b4635),x,h*.52,z+d/2+.09,false);
+for(let yy=1.5;yy<h-1;yy+=2.7)for(let xx=-w/2+1.1;xx<w/2-0.7;xx+=2.7){box(1.15,1.2,.12,glass,x+xx,yy,z+d/2+.08,false);box(1.3,.12,.2,dark,x+xx,yy-.68,z+d/2+.1,false)}
+if(shop){box(w*.7,1.1,.25,mat(0x4b3024),x,h*.28,z+d/2+.22,false);box(w*.78,.25,.3,mat(0xd8a44f),x,h*.42,z+d/2+.25,false)}
+}
+const palette=[0xd8c6a8,0xc69a79,0xe0d2b7,0xb77d68,0xd9b76d,0xa9b5a1];
+for(let row=0;row<4;row++)for(let col=0;col<7;col++){const x=-102+col*31,z=-85+row*31;if(Math.abs(x)<20||Math.abs(z)<18||Math.abs(x-48)<16||Math.abs(z+48)<12)continue;building(x,z,17+((row+col)%2)*3,16,9+(row*col)%3*3, palette[(row*3+col)%palette.length],(row+col)%3===0)}
+// Landmark market and trees
+building(22,-18,12,9,7,0xd1a36a,true);building(72,18,13,10,8,0xc88d6e,true);
+function tree(x,z){const trunk=mat(0x6e4931),leaf=mat(0x3e7147);const t=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,2.2,7),trunk);t.position.set(x,1,z);scene.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.65,1),leaf);crown.position.set(x,3,z);crown.castShadow=true;scene.add(crown)}
+for(let i=0;i<34;i++){const x=-116+(i*37%225),z=-105+(i*53%205);if(Math.abs(x)<14||Math.abs(z)<13)continue;tree(x,z)}
+// Street lamps
+for(const [x,z] of [[-15,-14],[15,-14],[-15,14],[15,14],[-15,-62],[15,-62],[62,-14],[62,14]]){const pole=mat(0x333c44);const p=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,5,7),pole);p.position.set(x,2.5,z);scene.add(p);box(.9,.15,.2,mat(0xffe0a1),x,5,z,false)}
+// Player character
+const player=new THREE.Group();scene.add(player);const skin=mat(0xb97850),shirt=mat(0x315b86),pants=mat(0x252b3a),shoe=mat(0x15191e);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.72,4,8),shirt);torso.position.y=1.55;torso.castShadow=true;player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),skin);head.position.y=2.35;head.castShadow=true;player.add(head);
+for(const x of [-.23,.23]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.62,3,7),pants);leg.position.set(x,.55,0);leg.castShadow=true;player.add(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.28,.16,.45),shoe);foot.position.set(x,.13,-.08);player.add(foot)}
+player.position.set(-5,0,7);
+function makeCar(x,z,color){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.4,.8,4.4),mat(color,.55));body.position.y=.72;body.castShadow=true;g.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.8,.8,2.15),glass);cabin.position.set(0,1.38,-.15);g.add(cabin);for(const xx of [-1.08,1.08])for(const zz of [-1.45,1.45]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.22,10),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(xx,.42,zz);g.add(wheel)}g.position.set(x,0,z);scene.add(g);return g}
+const car=makeCar(8,7,0xd4b64e),traffic=[makeCar(-22,-1,0x8e3936),makeCar(70,-2,0x477a9b),makeCar(-70,-51,0xe0e0d5)];
+const stall=box(3,1.5,2,mat(0xb66b3d),-17,0.75,16);box(3.3,.18,2.2,mat(0xd8b55e),-17,1.6,16);const contact=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,2,12),lime);contact.position.set(18,1,-12);scene.add(contact);const dest=new THREE.Mesh(new THREE.TorusGeometry(2,.18,8,24),mat(0x55e5ff));dest.rotation.x=Math.PI/2;dest.position.set(80,.25,-60);scene.add(dest);
+let cash=500,mission=0,driving=false,carSpeed=0,heading=0,objective='Find the mission contact near the market.';const keys={};let yaw=0,pitch=.25,drag=false,lastX=0,lastY=0;
+const cashEl=document.querySelector('#cash'),modeEl=document.querySelector('#mode'),mt=document.querySelector('#missionText'),mTitle=document.querySelector('#missionTitle');
+function status(title,msg){mTitle.textContent=title;mt.textContent=msg}
+function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
+function interact(){if(!driving&&dist(player.position,car.position)<4){driving=true;modeEl.textContent='DRIVING';status('VEHICLE','Drive to explore. Press E to exit the car.');return}if(driving){driving=false;player.position.copy(car.position);player.position.x+=3;modeEl.textContent='ON FOOT';status('CITY LIFE','You are back on foot. Find the mission contact.');return}if(mission===0&&dist(player.position,contact.position)<5){mission=1;status('DELIVERY ACCEPTED','Take the parcel to the glowing market marker across town.');return}if(mission===1&&dist(player.position,dest.position)<5){mission=2;cash+=750;cashEl.textContent='₹'+cash.toLocaleString('en-IN');status('MISSION COMPLETE','Delivery complete. ₹750 earned. Explore Nawabganj!');dest.visible=false;return}if(dist(player.position,stall.position)<5){cash+=50;cashEl.textContent='₹'+cash.toLocaleString('en-IN');status('CHAI BREAK','You helped at the chai stall and earned ₹50.');return}status('EXPLORE','Walk closer to the glowing mission contact, chai stall or parked car.')}
+document.querySelector('#action').onclick=interact;addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e'&&!e.repeat)interact()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(!drag||e.pointerType==='touch')return;yaw-=(e.clientX-lastX)*.004;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.003,-.1,.8);lastX=e.clientX;lastY=e.clientY});
+document.querySelector('#play').onclick=()=>{document.querySelector('#start').style.display='none';renderer.domElement.requestPointerLock?.()};
+const clock=new THREE.Clock(),v=new THREE.Vector3(),forward=new THREE.Vector3(),right=new THREE.Vector3();
+function update(dt){const actor=driving?car:player;let move=0,side=0;if(keys.w||keys.arrowup)move=1;if(keys.s||keys.arrowdown)move=-1;if(keys.a||keys.arrowleft)side=-1;if(keys.d||keys.arrowright)side=1;
+if(driving){if(move)carSpeed=THREE.MathUtils.clamp(carSpeed+move*22*dt,-9,23);else carSpeed*=Math.pow(.05,dt);if(side)car.rotation.y-=side*1.65*dt*Math.sign(carSpeed||1);car.position.x+=Math.sin(car.rotation.y)*carSpeed*dt;car.position.z+=Math.cos(car.rotation.y)*carSpeed*dt;car.position.x=THREE.MathUtils.clamp(car.position.x,-122,122);car.position.z=THREE.MathUtils.clamp(car.position.z,-102,102)}
+else{const speed=(keys.shift?10:6)*dt;const angle=yaw;forward.set(Math.sin(angle),0,Math.cos(angle));right.set(Math.cos(angle),0,-Math.sin(angle));v.set(0,0,0).addScaledVector(forward,move).addScaledVector(right,side);if(v.lengthSq()>0){v.normalize();player.position.addScaledVector(v,speed);player.rotation.y=Math.atan2(v.x,v.z)}player.position.x=THREE.MathUtils.clamp(player.position.x,-124,124);player.position.z=THREE.MathUtils.clamp(player.position.z,-104,104)}
+const target=actor.position.clone();target.y+=driving?2.3:2.0;const camYaw=yaw+(driving?actor.rotation.y:0);const offset=new THREE.Vector3(Math.sin(camYaw)*-8,4.3+pitch*5,Math.cos(camYaw)*-8);const desired=target.clone().add(offset);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
+contact.position.y=1+Math.sin(performance.now()*.003)*.25;dest.rotation.z+=dt*.8;
+traffic.forEach((t,i)=>{t.position.x+=dt*(i===1?-2:1.5);if(t.position.x>120)t.position.x=-120;if(t.position.x< -120)t.position.x=120});
+}
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
+</script></body></html>
