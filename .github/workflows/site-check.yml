@@ -35,3 +35,19 @@ jobs:
 
       - name: Check Gully Masti preview endpoint
         run: curl --fail --silent --show-error --location --max-time 25 --output /dev/null "https://tulxwekjblguactwbopq.supabase.co/functions/v1/imgaming-public-site/gully-masti.html"
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run desktop and mobile browser checks
+        run: node tests/site-smoke.cjs
