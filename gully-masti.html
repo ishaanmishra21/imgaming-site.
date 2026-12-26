@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Gully Masti — IM Gaming</title>
+<style>
+:root{color-scheme:dark;--lime:#d5ff62;--bg:#090a12;--panel:#141725;--muted:#a4a8bc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#20223a,#090a12 65%);color:#f5f5ff;font:14px system-ui,Segoe UI,sans-serif}
+header{max-width:1200px;margin:auto;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:900;letter-spacing:-1px;font-size:20px}.brand span{color:var(--lime)}a{color:var(--lime);text-decoration:none}
+main{max-width:1200px;margin:auto;padding:8px 18px 30px}.intro{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:8px 0 15px}.eyebrow{color:var(--lime);font:10px monospace;letter-spacing:.16em}h1{font-size:clamp(34px,6vw,62px);letter-spacing:-.07em;line-height:.95;margin:9px 0}.intro p{color:var(--muted);max-width:560px;line-height:1.5;margin:0}
+.hud{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.pill{background:#151827;border:1px solid #ffffff1a;padding:9px 13px;border-radius:9px;color:var(--muted);font:11px monospace}.pill b{color:var(--lime);margin-left:7px}
+.gameframe{position:relative;border:1px solid #ffffff24;border-radius:16px;overflow:hidden;background:#101820;box-shadow:0 25px 90px #0009}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
+.overlay{position:absolute;left:14px;top:14px;max-width:min(370px,calc(100% - 28px));background:#090b13d9;border:1px solid #ffffff25;backdrop-filter:blur(10px);border-radius:11px;padding:11px 13px;pointer-events:none}.overlay strong{display:block;color:var(--lime);font:10px monospace;letter-spacing:.12em;margin-bottom:5px}.overlay span{font-size:12px;line-height:1.4;color:#e3e5ef}
+.help{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px;padding:12px 2px}.help b{color:#fff}
+.mobile{display:none;justify-content:space-between;align-items:end;gap:12px;padding:10px 0 0}.pad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,42px);gap:5px}.pad button,.actions button{background:#202437;border:1px solid #ffffff30;color:#fff;border-radius:9px;font-weight:800;touch-action:none;user-select:none}.pad button:active,.actions button:active{background:var(--lime);color:#10120a}.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}.actions{display:flex;gap:7px}.actions button{min-width:66px;height:45px;color:var(--lime)}
+footer{color:#777c91;text-align:center;font-size:10px;padding:22px}
+@media(max-width:700px){header{padding:14px}.intro{display:block}.intro p{font-size:12px}.mobile{display:flex}.help{font-size:10px}.overlay{top:8px;left:8px;padding:8px 10px}.overlay span{font-size:10px}}
+</style>
+</head>
+<body>
+<header><div class="brand">IM<span>GAMING</span></div><a href="/functions/v1/imgaming-public-site/">← Back to arcade</a></header>
+<main>
+<section class="intro"><div><div class="eyebrow">IM GAMING ORIGINAL · WEB PREVIEW 0.1</div><h1>GULLY MASTI</h1><p>A first playable city sandbox inspired by Lucknow. Explore the neighbourhood, take a delivery mission, earn cash at a local business and try driving around town.</p></div></section>
+<div class="hud"><div class="pill">CASH <b id="cash">₹500</b></div><div class="pill">MODE <b id="mode">ON FOOT</b></div><div class="pill">MISSION <b id="missionStatus">AVAILABLE</b></div><div class="pill">CITY <b>NAWABGANJ</b></div></div>
+<div class="gameframe"><canvas id="game" width="1280" height="720" aria-label="Gully Masti city sandbox game"></canvas><div class="overlay"><strong id="objectiveTitle">CITY LIFE</strong><span id="objective">Explore the streets. Walk up to the chai stall, parked car or mission contact and press E.</span></div></div>
+<div class="help"><span><b>WASD / arrows</b> move · <b>Shift</b> sprint · <b>E</b> interact / enter car · <b>Mouse</b> not needed</span><span>Early browser prototype · progress is local to this session</span></div>
+<div class="mobile"><div class="pad"><button class="up" data-key="w">▲</button><button class="left" data-key="a">◀</button><button class="down" data-key="s">▼</button><button class="right" data-key="d">▶</button></div><div class="actions"><button data-key="shift">RUN</button><button id="interact">ACTION</button></div></div>
+</main><footer>GULLY MASTI · A WORK IN PROGRESS BY IM GAMING</footer>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d'),W=2200,H=1600;
+const keys={},cashEl=document.getElementById('cash'),modeEl=document.getElementById('mode'),missionEl=document.getElementById('missionStatus'),obj=document.getElementById('objective'),objTitle=document.getElementById('objectiveTitle');
+let player={x:300,y:500,a:0},car={x:455,y:510,a:0,speed:0},driving=false,cash=500,mission=0,delivered=false,cam={x:0,y:0},last=0;
+const roads=[{x:0,y:340,w:W,h:150},{x:0,y:930,w:W,h:150},{x:390,y:0,w:150,h:H},{x:1030,y:0,w:150,h:H},{x:1660,y:0,w:150,h:H}];
+const blocks=[];for(let row=0;row<3;row++)for(let col=0;col<3;col++){const bx=40+col*640,by=45+row*590;blocks.push({x:bx,y:by,w:300,h:210,t:0},{x:bx+215,y:by+260,w:330,h:230,t:1})}
+const stall={x:760,y:610,label:'CHAI POINT'},contact={x:770,y:500,label:'MISSION CONTACT'},destination={x:1510,y:1190,label:'DELIVERY'},shop={x:1330,y:690,label:'KIRANA STORE'};
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}function near(a,b,d=75){return Math.hypot(a.x-b.x,a.y-b.y)<d}
+function setObjective(t,m){obj.textContent=t;objTitle.textContent=m}
+function interact(){const p=driving?car:player;if(!driving&&near(p,car,75)){driving=true;modeEl.textContent='DRIVING';setObjective('Drive around the city. Press E near the car again to step out.','VEHICLE READY');return}
+if(driving){driving=false;player.x=car.x+48;player.y=car.y+12;modeEl.textContent='ON FOOT';setObjective('You are back on foot. Explore or take a mission.','CITY LIFE');return}
+if(mission===0&&near(p,contact,90)){mission=1;missionEl.textContent='IN PROGRESS';setObjective('Delivery accepted: take the parcel to the glowing marker near the market.','NEW MISSION');return}
+if(mission===1&&near(p,destination,105)){mission=2;delivered=true;cash+=750;cashEl.textContent='₹'+cash.toLocaleString('en-IN');missionEl.textContent='COMPLETED';setObjective('Delivery complete. ₹750 added. Explore the city or visit the kirana store.','MISSION COMPLETE');return}
+if(near(p,shop,100)){cash+=100;cashEl.textContent='₹'+cash.toLocaleString('en-IN');setObjective('You helped restock the shop and earned ₹100. Come back later.','BUSINESS');return}
+if(near(p,stall,95)){setObjective('The chai stall is a neighbourhood landmark. Try the delivery mission nearby.','CHAI POINT');return}
+setObjective('Nothing to interact with nearby. Find the mission contact or a vehicle.','EXPLORE')}
+document.getElementById('interact').onclick=interact;
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat)interact();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+function drawBuilding(b){ctx.fillStyle='#101720';ctx.fillRect(b.x+8,b.y+12,b.w,b.h);ctx.fillStyle=b.t?'#b78e67':'#9a8068';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#554d49';ctx.fillRect(b.x+8,b.y+8,b.w-16,24);ctx.fillStyle='#252e39';for(let y=b.y+48;y<b.y+b.h-20;y+=48)for(let x=b.x+20;x<b.x+b.w-20;x+=48){ctx.fillRect(x,y,22,25);ctx.fillStyle='#d8b87c';ctx.fillRect(x+3,y+3,16,18);ctx.fillStyle='#252e39'}ctx.fillStyle='#25211e';ctx.fillRect(b.x+b.w*.36,b.y+b.h-42,44,42)}
+function label(x,y,t){ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText(t,x,y);ctx.shadowBlur=0}
+function draw(){ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#263c31';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(-cam.x,-cam.y);
+for(const r of roads){ctx.fillStyle='#333941';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle='#d2b96c';ctx.lineWidth=3;ctx.setLineDash([24,22]);if(r.w>r.h){ctx.beginPath();ctx.moveTo(r.x,r.y+r.h/2);ctx.lineTo(r.x+r.w,r.y+r.h/2)}else{ctx.beginPath();ctx.moveTo(r.x+r.w/2,r.y);ctx.lineTo(r.x+r.w/2,r.y+r.h)}ctx.stroke();ctx.setLineDash([])}
+for(const b of blocks)drawBuilding(b);
+ctx.fillStyle='#d5ff62';ctx.fillRect(stall.x-35,stall.y-25,70,50);label(stall.x,stall.y-37,stall.label);
+ctx.fillStyle='#d9a85b';ctx.fillRect(shop.x-34,shop.y-28,68,56);label(shop.x,shop.y-40,shop.label);
+ctx.fillStyle='#62eaff';ctx.beginPath();ctx.arc(contact.x,contact.y,24+Math.sin(performance.now()/220)*5,0,Math.PI*2);ctx.fill();label(contact.x,contact.y-37,'MISSION');
+const target=mission===1?destination:contact;ctx.strokeStyle=mission===1?'#62eaff':'#d5ff62';ctx.lineWidth=5;ctx.beginPath();ctx.arc(target.x,target.y,mission===1?46:36,0,Math.PI*2);ctx.stroke();if(mission===1)label(destination.x,destination.y-58,'DELIVER HERE');
+ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.a);ctx.fillStyle='#11151c';ctx.fillRect(-34,-20,68,40);ctx.fillStyle='#d5ff62';ctx.fillRect(-27,-16,54,32);ctx.fillStyle='#26384b';ctx.fillRect(-10,-13,23,26);ctx.restore();
+const px=driving?car.x:player.x,py=driving?car.y:player.y;if(!driving){ctx.fillStyle='#0c1018';ctx.beginPath();ctx.ellipse(px,py+14,16,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f1c39c';ctx.beginPath();ctx.arc(px,py-7,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#345eaa';ctx.fillRect(px-10,py+2,20,24);ctx.fillStyle='#24202a';ctx.fillRect(px-9,py+24,7,12);ctx.fillRect(px+2,py+24,7,12)}
+ctx.restore();
+}
+function update(dt){const speed=(keys.shift?260:170)*dt;if(driving){if(keys.a||keys.arrowleft)car.a-=2.4*dt;if(keys.d||keys.arrowright)car.a+=2.4*dt;if(keys.w||keys.arrowup)car.speed=clamp(car.speed+280*dt,-170,430);else if(keys.s||keys.arrowdown)car.speed=clamp(car.speed-380*dt,-170,430);else car.speed*=Math.pow(.08,dt);car.x=clamp(car.x+Math.sin(car.a)*car.speed*dt,20,W-20);car.y=clamp(car.y-Math.cos(car.a)*car.speed*dt,20,H-20)}
+else{let dx=0,dy=0;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;if(keys.w||keys.arrowup)dy--;if(keys.s||keys.arrowdown)dy++;const n=Math.hypot(dx,dy)||1;player.x=clamp(player.x+dx/n*speed,15,W-15);player.y=clamp(player.y+dy/n*speed,15,H-15);if(dx||dy)player.a=Math.atan2(dx,-dy)}
+const p=driving?car:player;cam.x=clamp(p.x-c.width/2,0,W-c.width);cam.y=clamp(p.y-c.height/2,0,H-c.height)}
+function frame(t){const dt=Math.min((t-last)/1000||0,.04);last=t;update(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+})();
+</script></body></html>
